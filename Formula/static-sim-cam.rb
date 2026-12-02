@@ -2,7 +2,7 @@ class StaticSimCam < Formula
   desc "Command-line camera for the iOS Simulator, built for CI and AI agents"
   homepage "https://github.com/adcaudill/static-sim-cam"
   url "https://github.com/adcaudill/static-sim-cam/releases/download/v0.1.0/static-sim-cam-0.1.0-macos.tar.gz"
-  sha256 "0000000000000000000000000000000000000000000000000000000000000000"
+  sha256 "9c3274b90621b64f56bbac116e33fc61f91d07af2c4503cc542d87de6648a070"
   license "MIT"
 
   livecheck do
@@ -27,7 +27,8 @@ class StaticSimCam < Formula
     assert_equal version.to_s, shell_output("#{bin}/static-sim-cam --version").strip
     system bin/"static-sim-cam", "render", "pattern:grid", "-o", testpath/"frame.png"
     assert_path_exists testpath/"frame.png"
-    # The CLI finds its simulator dylib through the bin/ symlink.
-    assert_match '"name":"dylib","ok":true', shell_output("#{bin}/static-sim-cam doctor --json", nil)
+    # The CLI finds its simulator dylib through the bin/ symlink. (doctor's
+    # exit status also covers Xcode and simulators, so only this check counts.)
+    assert_match '"name":"dylib","ok":true', shell_output("#{bin}/static-sim-cam doctor --json || true")
   end
 end
