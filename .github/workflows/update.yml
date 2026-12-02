@@ -1,0 +1,65 @@
+name: Update formulae
+
+# Checks for new releases daily (or on demand) and opens a PR that points the
+# formula at it, after installing and testing it here.
+on:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "static-sim-cam version (default: latest release)"
+        required: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  static-sim-cam:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_FROM_API: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for a new release
+        id: update
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          version="$(.github/scripts/update-formula.sh Formula/static-sim-cam.rb adcaudill/static-sim-cam "$INPUT_VERSION")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install, test and audit
+        if: steps.update.outputs.version != ''
+        run: |
+          brew tap adcaudill/tap "$GITHUB_WORKSPACE"
+          brew trust --tap adcaudill/tap
+          cp Formula/static-sim-cam.rb "$(brew --repository adcaudill/tap)/Formula/"
+          brew install adcaudill/tap/static-sim-cam
+          brew test adcaudill/tap/static-sim-cam
+          brew audit --strict --online adcaudill/tap/static-sim-cam
+          # The installed files must still carry the project's signature.
+          for f in bin/static-sim-cam lib/static-sim-cam/libStaticSimCam.dylib; do
+            codesign -dv "$(brew --prefix static-sim-cam)/$f" 2>&1 | grep -x "TeamIdentifier=2QZH4ZXY32"
+          done
+
+      - name: Open a pull request
+        if: steps.update.outputs.version != ''
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          branch="static-sim-cam-$VERSION"
+          if gh pr list --head "$branch" --json number --jq '.[0].number' | grep -q .; then
+            echo "PR for $branch already open"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "static-sim-cam $VERSION"
+          git push -f origin "$branch"
+          gh pr create --title "static-sim-cam $VERSION" \
+            --body "Points the formula at [v$VERSION](https://github.com/adcaudill/static-sim-cam/releases/tag/v$VERSION). Installed, tested, audited and signature-checked in the workflow run that opened this PR."

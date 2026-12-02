@@ -1,0 +1,31 @@
+name: Test formulae
+
+# For hand edits. (PRs opened by the update workflow are tested by that run:
+# GitHub doesn't start workflows for PRs created with its token.)
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: macos-latest
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_FROM_API: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Style
+        run: brew style Formula
+      - name: Install, test and audit
+        # Skipped until the formula points at a published release.
+        run: |
+          if grep -q 'sha256 "0\{64\}"' Formula/static-sim-cam.rb; then
+            echo "formula not yet pointed at a release; skipping"; exit 0
+          fi
+          brew tap adcaudill/tap "$GITHUB_WORKSPACE"
+          brew trust --tap adcaudill/tap
+          cp Formula/*.rb "$(brew --repository adcaudill/tap)/Formula/"
+          brew install adcaudill/tap/static-sim-cam
+          brew test adcaudill/tap/static-sim-cam
+          brew audit --strict --online adcaudill/tap/static-sim-cam
