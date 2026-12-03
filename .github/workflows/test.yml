@@ -31,8 +31,11 @@ jobs:
           brew audit --strict --online adcaudill/tap/static-sim-cam
       - name: Install and audit casks
         run: |
-          brew tap adcaudill/tap "$GITHUB_WORKSPACE"
-          brew trust --tap adcaudill/tap
+          # The formula step may have tapped it already.
+          if ! brew tap | grep -qx adcaudill/tap; then
+            brew tap adcaudill/tap "$GITHUB_WORKSPACE"
+            brew trust --tap adcaudill/tap
+          fi
           mkdir -p "$(brew --repository adcaudill/tap)/Casks"
           cp Casks/*.rb "$(brew --repository adcaudill/tap)/Casks/"
           brew install --cask adcaudill/tap/phosphor-notes
