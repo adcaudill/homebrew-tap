@@ -1,7 +1,7 @@
 name: Update formulae
 
 # Checks for new releases daily (or on demand) and opens a PR that points the
-# formula at it, after installing and testing it here.
+# formula or cask at it, after installing and testing it here.
 on:
   schedule:
     - cron: "41 7 * * *"
@@ -9,6 +9,9 @@ on:
     inputs:
       version:
         description: "static-sim-cam version (default: latest release)"
+        required: false
+      phosphor-notes-version:
+        description: "phosphor-notes version (default: latest release)"
         required: false
 
 permissions:
@@ -20,8 +23,10 @@ jobs:
     runs-on: macos-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      # `brew audit --online` queries the GitHub API; unauthenticated, the
+      # runner's shared IP is often over the limit.
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
       HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_INSTALL_FROM_API: "1"
     steps:
       - uses: actions/checkout@v4
 
@@ -63,3 +68,55 @@ jobs:
           git push -f origin "$branch"
           gh pr create --title "static-sim-cam $VERSION" \
             --body "Points the formula at [v$VERSION](https://github.com/adcaudill/static-sim-cam/releases/tag/v$VERSION). Installed, tested, audited and signature-checked in the workflow run that opened this PR."
+
+  phosphor-notes:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # `brew audit --online` queries the GitHub API; unauthenticated, the
+      # runner's shared IP is often over the limit.
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for a new release
+        id: update
+        env:
+          INPUT_VERSION: ${{ inputs.phosphor-notes-version }}
+        run: |
+          # Also checks both DMGs are notarized and hold an app signed by the project.
+          version="$(.github/scripts/update-cask.sh Casks/phosphor-notes.rb adcaudill/phosphor-notes 2QZH4ZXY32 "$INPUT_VERSION")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install and audit
+        if: steps.update.outputs.version != ''
+        run: |
+          brew tap adcaudill/tap "$GITHUB_WORKSPACE"
+          brew trust --tap adcaudill/tap
+          mkdir -p "$(brew --repository adcaudill/tap)/Casks"
+          cp Casks/phosphor-notes.rb "$(brew --repository adcaudill/tap)/Casks/"
+          brew install --cask adcaudill/tap/phosphor-notes
+          brew audit --cask --strict --online adcaudill/tap/phosphor-notes
+          # The installed app must still carry the project's signature.
+          app="/Applications/Phosphor Notes.app"
+          codesign --verify --deep --strict "$app"
+          codesign -dv "$app" 2>&1 | grep -x "TeamIdentifier=2QZH4ZXY32"
+          brew uninstall --cask adcaudill/tap/phosphor-notes
+
+      - name: Open a pull request
+        if: steps.update.outputs.version != ''
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          branch="phosphor-notes-$VERSION"
+          if gh pr list --head "$branch" --json number --jq '.[0].number' | grep -q .; then
+            echo "PR for $branch already open"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "phosphor-notes $VERSION"
+          git push -f origin "$branch"
+          gh pr create --title "phosphor-notes $VERSION" \
+            --body "Points the cask at [v$VERSION](https://github.com/adcaudill/phosphor-notes/releases/tag/v$VERSION). Both DMGs notarization- and signature-checked; installed and audited in the workflow run that opened this PR."
