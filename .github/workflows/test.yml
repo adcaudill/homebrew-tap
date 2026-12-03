@@ -1,4 +1,4 @@
-name: Test formulae
+name: Test formulae and casks
 
 # For hand edits. (PRs opened by the update workflow are tested by that run:
 # GitHub doesn't start workflows for PRs created with its token.)
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Style
-        run: brew style Formula
+        run: brew style Formula Casks
       - name: Install, test and audit
         # Skipped until the formula points at a published release.
         run: |
@@ -29,3 +29,12 @@ jobs:
           brew install adcaudill/tap/static-sim-cam
           brew test adcaudill/tap/static-sim-cam
           brew audit --strict --online adcaudill/tap/static-sim-cam
+      - name: Install and audit casks
+        run: |
+          brew tap adcaudill/tap "$GITHUB_WORKSPACE"
+          brew trust --tap adcaudill/tap
+          mkdir -p "$(brew --repository adcaudill/tap)/Casks"
+          cp Casks/*.rb "$(brew --repository adcaudill/tap)/Casks/"
+          brew install --cask adcaudill/tap/phosphor-notes
+          brew audit --cask --strict --online adcaudill/tap/phosphor-notes
+          codesign -dv "/Applications/Phosphor Notes.app" 2>&1 | grep -x "TeamIdentifier=2QZH4ZXY32"
