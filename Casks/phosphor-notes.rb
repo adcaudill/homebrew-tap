@@ -18,7 +18,7 @@ cask "phosphor-notes" do
 
   # From 0.2.0 the app updates itself from GitHub releases.
   auto_updates true
-  depends_on macos: ">= :ventura"
+  depends_on macos: :ventura
 
   app "Phosphor Notes.app"
 
