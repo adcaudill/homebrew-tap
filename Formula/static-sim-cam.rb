@@ -1,8 +1,8 @@
 class StaticSimCam < Formula
   desc "Command-line camera for the iOS Simulator, built for CI and AI agents"
   homepage "https://github.com/adcaudill/static-sim-cam"
-  url "https://github.com/adcaudill/static-sim-cam/releases/download/v0.1.0/static-sim-cam-0.1.0-macos.tar.gz"
-  sha256 "9c3274b90621b64f56bbac116e33fc61f91d07af2c4503cc542d87de6648a070"
+  url "https://github.com/adcaudill/static-sim-cam/releases/download/v0.2.0/static-sim-cam-0.2.0-macos.tar.gz"
+  sha256 "e97ff4af828a5f2968942f07eda81ef9e006d7c7d17304c1af641afcdd9262aa"
   license "MIT"
 
   livecheck do
