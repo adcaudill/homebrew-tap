@@ -31,6 +31,20 @@ jobs:
           brew install adcaudill/tap/static-sim-cam
           brew test adcaudill/tap/static-sim-cam
           brew audit --strict --online adcaudill/tap/static-sim-cam
+      - name: Install, test and audit yawast
+        # Skipped until the formula points at a published release.
+        run: |
+          if grep -q 'sha256 "0\{64\}"' Formula/yawast.rb; then
+            echo "yawast not yet pointed at a release; skipping"; exit 0
+          fi
+          if ! brew tap | grep -qx adcaudill/tap; then
+            brew tap adcaudill/tap "$GITHUB_WORKSPACE"
+            brew trust --tap adcaudill/tap
+          fi
+          cp Formula/yawast.rb "$(brew --repository adcaudill/tap)/Formula/"
+          brew install adcaudill/tap/yawast
+          brew test adcaudill/tap/yawast
+          brew audit --strict --online adcaudill/tap/yawast
       - name: Install and audit casks
         run: |
           # The formula step may have tapped it already.

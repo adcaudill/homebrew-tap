@@ -13,6 +13,9 @@ on:
       phosphor-notes-version:
         description: "phosphor-notes version (default: latest release)"
         required: false
+      yawast-version:
+        description: "yawast version (default: latest release)"
+        required: false
 
 permissions:
   contents: write
@@ -120,3 +123,66 @@ jobs:
           git push -f origin "$branch"
           gh pr create --title "phosphor-notes $VERSION" \
             --body "Points the cask at [v$VERSION](https://github.com/adcaudill/phosphor-notes/releases/tag/v$VERSION). Both DMGs notarization- and signature-checked; installed and audited in the workflow run that opened this PR."
+
+  yawast:
+    runs-on: macos-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # `brew audit --online` queries the GitHub API; unauthenticated, the
+      # runner's shared IP is often over the limit.
+      HOMEBREW_GITHUB_API_TOKEN: ${{ github.token }}
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for a new release
+        id: update
+        env:
+          INPUT_VERSION: ${{ inputs.yawast-version }}
+        run: |
+          # Also checks every platform's archive against the release's checksums.
+          version="$(.github/scripts/update-goreleaser-formula.sh Formula/yawast.rb adcaudill/yawast2 yawast "$INPUT_VERSION")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Install, test and audit
+        if: steps.update.outputs.version != ''
+        run: |
+          brew tap adcaudill/tap "$GITHUB_WORKSPACE"
+          brew trust --tap adcaudill/tap
+          cp Formula/yawast.rb "$(brew --repository adcaudill/tap)/Formula/"
+          brew install adcaudill/tap/yawast
+          brew test adcaudill/tap/yawast
+          brew audit --strict --online adcaudill/tap/yawast
+
+      - name: Check the macOS signatures and notarization
+        if: steps.update.outputs.version != ''
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          # The installed binary, and the release's other macOS build, must
+          # carry the project's Developer ID signature and be notarized.
+          check() {
+            codesign -dv "$1" 2>&1 | grep -x "TeamIdentifier=2QZH4ZXY32"
+            spctl --assess -t open --context context:primary-signature -vv "$1" 2>&1 | grep -x "source=Notarized Developer ID"
+          }
+          check "$(brew --prefix yawast)/bin/yawast"
+          dir="$(mktemp -d)"
+          curl -fsSL "https://github.com/adcaudill/yawast2/releases/download/v$VERSION/yawast_${VERSION}_darwin_amd64.tar.gz" | tar xz -C "$dir"
+          check "$dir/yawast"
+
+      - name: Open a pull request
+        if: steps.update.outputs.version != ''
+        env:
+          VERSION: ${{ steps.update.outputs.version }}
+        run: |
+          branch="yawast-$VERSION"
+          if gh pr list --head "$branch" --json number --jq '.[0].number' | grep -q .; then
+            echo "PR for $branch already open"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "yawast $VERSION"
+          git push -f origin "$branch"
+          gh pr create --title "yawast $VERSION" \
+            --body "Points the formula at [v$VERSION](https://github.com/adcaudill/yawast2/releases/tag/v$VERSION). Every platform's archive checked against the release's checksums; installed, tested, audited, and signature- and notarization-checked in the workflow run that opened this PR."
