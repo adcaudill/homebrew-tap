@@ -12,23 +12,23 @@ class Yawast < Formula
   # project's Developer ID and notarized.
   on_macos do
     on_arm do
-      url "https://github.com/adcaudill/yawast2/releases/download/v0.15.0/yawast_0.15.0_darwin_arm64.tar.gz"
-      sha256 "39cd9e233f64ee0cf4875fcc6eda053e62ca756012682936e5e042ff813703b4"
+      url "https://github.com/adcaudill/yawast2/releases/download/v0.16.0/yawast_0.16.0_darwin_arm64.tar.gz"
+      sha256 "9f760f4bb624f593e1186df3f4e0f785e8787862fab1bb10cad0dd1eb0cdc6d8"
     end
     on_intel do
-      url "https://github.com/adcaudill/yawast2/releases/download/v0.15.0/yawast_0.15.0_darwin_amd64.tar.gz"
-      sha256 "c0186b3c0184b937fc65e1d4959f4fb01f1f401b0f5211988a5bbe198e23092a"
+      url "https://github.com/adcaudill/yawast2/releases/download/v0.16.0/yawast_0.16.0_darwin_amd64.tar.gz"
+      sha256 "921516b2eca30e297db5d8fdb26e90f846967a5901ae67b5671302b52a733577"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/adcaudill/yawast2/releases/download/v0.15.0/yawast_0.15.0_linux_arm64.tar.gz"
-      sha256 "27c195bf8df899d0be95e5a91a17f0f53811c0a556a50fb1d23153b5a248a540"
+      url "https://github.com/adcaudill/yawast2/releases/download/v0.16.0/yawast_0.16.0_linux_arm64.tar.gz"
+      sha256 "9ce81eb5f0b98a0a0bffa6ee7d65a1b2d82ada868b1265a997ad6052aec53470"
     end
     on_intel do
-      url "https://github.com/adcaudill/yawast2/releases/download/v0.15.0/yawast_0.15.0_linux_amd64.tar.gz"
-      sha256 "43be87d9a89d1dc43c2f36b0113c16442d79ed9919dcfc94946315d3954e201e"
+      url "https://github.com/adcaudill/yawast2/releases/download/v0.16.0/yawast_0.16.0_linux_amd64.tar.gz"
+      sha256 "ba8790f39103a334dd69c6c2cd1b8a4df3d5c519666b131f7b735212e419ad28"
     end
   end
 
